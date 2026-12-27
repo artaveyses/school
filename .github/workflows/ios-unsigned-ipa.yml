@@ -1,0 +1,52 @@
+name: Build unsigned iOS device IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Generate the iOS device project
+        working-directory: mobile
+        run: npx expo prebuild --platform ios --clean --no-install
+      - name: Install iOS native dependencies
+        working-directory: mobile/ios
+        run: pod install
+      - name: Compile unsigned iPhone app and package IPA
+        working-directory: mobile
+        shell: bash
+        run: |
+          xcodebuild \
+            -workspace ios/Shkolnyishtab.xcworkspace \
+            -scheme Shkolnyishtab \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+          APP_PATH="$RUNNER_TEMP/derived/Build/Products/Release-iphoneos/Shkolnyishtab.app"
+          test -d "$APP_PATH"
+          mkdir -p "$RUNNER_TEMP/package/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/package/Payload/"
+          cd "$RUNNER_TEMP/package"
+          zip -qr "$GITHUB_WORKSPACE/SchoolHeadquarters-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SchoolHeadquarters-unsigned-ipa
+          path: SchoolHeadquarters-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7

@@ -69,3 +69,5 @@ npx eas build --platform ios --profile ios-simulator
 ```
 
 Последний успешный симуляторный build: [EAS build #4aa92e2e](https://expo.dev/accounts/artaveys/projects/school-headquarters/builds/4aa92e2e-b978-45b9-b9f2-ec188e5afba7). Его `.app` предназначен только для iOS Simulator и не устанавливается на iPhone. Device/TestFlight build требует действующих Apple signing credentials; они не загружались и не создавались автоматически.
+
+Для бесплатной Windows-схемы с временной подписью через Sideloadly см. [инструкцию](docs/windows-free-ipa.md). Она использует GitHub macOS runner для неподписанного device IPA; запуск workflow ещё требует отправить репозиторий в GitHub.
