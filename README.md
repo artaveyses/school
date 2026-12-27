@@ -1,6 +1,6 @@
 # Школьный штаб
 
-Первый рабочий срез мобильного приложения и API. Проект рассчитан на разработку в Windows; iOS-сборка запускается через EAS Build в облаке Expo и требует входа в аккаунт Expo. Подпись приложения и установка на iPhone требуют Apple Account через официальный процесс EAS/Xcode.
+Первый рабочий срез мобильного приложения и API. Проект рассчитан на разработку в Windows; iOS-сборка запускается через EAS Build в облаке Expo. EAS-проект создан как `@artaveys/school-headquarters`. Успешно собран iOS Simulator artifact; установка standalone-приложения на физический iPhone требует Apple signing credentials, которых в этом проекте пока нет.
 
 ## Среда
 
@@ -36,7 +36,7 @@ Backend отдельно:
 ./scripts/test.ps1
 ```
 
-Проверены TypeScript и HTTP-поток регистрации, создания/чтения домашнего задания и статистики. Docker, PostgreSQL, облачная EAS-сборка и установка на iPhone ещё не проверены.
+Проверены TypeScript, HTTP-поток регистрации/домашки/статистики и облачная iOS Simulator сборка через EAS. Docker, PostgreSQL и установка standalone-приложения на физический iPhone ещё не проверены.
 
 ## Что уже есть
 
@@ -61,4 +61,11 @@ EAS build команда:
 ./scripts/build.ps1
 ```
 
-Перед запуском EAS потребуется авторизовать собственный Expo аккаунт. EAS Submit и подпись Apple не запускаются без нужного аккаунта и согласия на стандартные Apple-действия.
+Для симулятора iOS, без Apple-подписи:
+
+```powershell
+cd mobile
+npx eas build --platform ios --profile ios-simulator
+```
+
+Последний успешный симуляторный build: [EAS build #4aa92e2e](https://expo.dev/accounts/artaveys/projects/school-headquarters/builds/4aa92e2e-b978-45b9-b9f2-ec188e5afba7). Его `.app` предназначен только для iOS Simulator и не устанавливается на iPhone. Device/TestFlight build требует действующих Apple signing credentials; они не загружались и не создавались автоматически.
