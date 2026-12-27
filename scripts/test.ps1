@@ -8,6 +8,7 @@ if ($backendCode -ne 0) { exit $backendCode }
 Push-Location mobile
 npx @expo/agent-cli typecheck
 $code = $LASTEXITCODE
-if ($code -eq 0) { npx eslint App.tsx src/app src/store.ts; $code = $LASTEXITCODE }
+if ($code -eq 0) { npx eslint App.tsx src/app src/store.ts src/api.ts; $code = $LASTEXITCODE }
+if ($code -eq 0) { npx expo export --platform ios; $code = $LASTEXITCODE }
 Pop-Location
 exit $code

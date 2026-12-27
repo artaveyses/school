@@ -109,6 +109,10 @@ def login(body: Credentials, db: Session = Depends(db_session)):
     if not user or not pwd.verify(body.password, user.password_hash): raise HTTPException(401, "Неверная почта или пароль")
     return {"access_token": token_for(user), "token_type": "bearer", "name": user.name}
 
+@app.get("/auth/me")
+def who_am_i(user: User = Depends(current_user)):
+    return {"id": user.id, "email": user.email, "name": user.name}
+
 @app.get("/homework", response_model=list[HomeworkOut])
 def list_homework(user: User = Depends(current_user), db: Session = Depends(db_session)):
     return db.scalars(select(Homework).where(Homework.user_id == user.id).order_by(Homework.due_date)).all()
@@ -138,6 +142,19 @@ def list_lessons(user: User = Depends(current_user), db: Session = Depends(db_se
 def add_lesson(body: LessonIn, user: User = Depends(current_user), db: Session = Depends(db_session)):
     item = Lesson(user_id=user.id, **body.model_dump()); db.add(item); db.commit(); db.refresh(item); return item
 
+@app.patch("/schedule/{lesson_id}", response_model=LessonOut)
+def update_lesson(lesson_id: int, body: LessonIn, user: User = Depends(current_user), db: Session = Depends(db_session)):
+    item = db.scalar(select(Lesson).where(Lesson.id == lesson_id, Lesson.user_id == user.id))
+    if not item: raise HTTPException(404, "Урок не найден")
+    for key, value in body.model_dump().items(): setattr(item, key, value)
+    db.commit(); db.refresh(item); return item
+
+@app.delete("/schedule/{lesson_id}")
+def delete_lesson(lesson_id: int, user: User = Depends(current_user), db: Session = Depends(db_session)):
+    item = db.scalar(select(Lesson).where(Lesson.id == lesson_id, Lesson.user_id == user.id))
+    if not item: raise HTTPException(404, "Урок не найден")
+    db.delete(item); db.commit(); return {"deleted": True}
+
 @app.get("/textbooks", response_model=list[TextbookOut])
 def list_textbooks(user: User = Depends(current_user), db: Session = Depends(db_session)):
     return db.scalars(select(Textbook).where(Textbook.user_id == user.id)).all()
@@ -145,6 +162,19 @@ def list_textbooks(user: User = Depends(current_user), db: Session = Depends(db_
 @app.post("/textbooks", response_model=TextbookOut)
 def add_textbook(body: TextbookIn, user: User = Depends(current_user), db: Session = Depends(db_session)):
     item = Textbook(user_id=user.id, **body.model_dump()); db.add(item); db.commit(); db.refresh(item); return item
+
+@app.patch("/textbooks/{book_id}", response_model=TextbookOut)
+def update_textbook(book_id: int, body: TextbookIn, user: User = Depends(current_user), db: Session = Depends(db_session)):
+    item = db.scalar(select(Textbook).where(Textbook.id == book_id, Textbook.user_id == user.id))
+    if not item: raise HTTPException(404, "Учебник не найден")
+    for key, value in body.model_dump().items(): setattr(item, key, value)
+    db.commit(); db.refresh(item); return item
+
+@app.delete("/textbooks/{book_id}")
+def delete_textbook(book_id: int, user: User = Depends(current_user), db: Session = Depends(db_session)):
+    item = db.scalar(select(Textbook).where(Textbook.id == book_id, Textbook.user_id == user.id))
+    if not item: raise HTTPException(404, "Учебник не найден")
+    db.delete(item); db.commit(); return {"deleted": True}
 
 @app.get("/stats")
 def stats(user: User = Depends(current_user), db: Session = Depends(db_session)):

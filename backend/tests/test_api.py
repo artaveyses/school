@@ -73,3 +73,19 @@ def test_homework_is_private_and_can_be_completed(client: TestClient) -> None:
 def test_unauthenticated_private_routes_are_rejected(client: TestClient) -> None:
     assert client.get("/homework").status_code == 401
     assert client.get("/stats").status_code == 401
+
+
+def test_schedule_and_textbook_crud_are_scoped_to_user(client: TestClient) -> None:
+    token = create_user(client, "owner2@example.test")
+    headers = {"Authorization": f"Bearer {token}"}
+    lesson = client.post("/schedule", headers=headers, json={"weekday": 0, "position": 1, "subject": "Алгебра", "starts_at": "08:30"})
+    assert lesson.status_code == 200
+    lesson_id = lesson.json()["id"]
+    changed = client.patch(f"/schedule/{lesson_id}", headers=headers, json={"weekday": 1, "position": 2, "subject": "Физика", "starts_at": "09:25"})
+    assert changed.status_code == 200 and changed.json()["subject"] == "Физика"
+
+    book = client.post("/textbooks", headers=headers, json={"subject": "Алгебра", "title": "Алгебра", "author": "Автор", "grade": "11"})
+    assert book.status_code == 200
+    book_id = book.json()["id"]
+    assert client.patch(f"/textbooks/{book_id}", headers=headers, json={"subject": "Алгебра", "title": "Новый учебник", "author": "Автор", "grade": "11"}).status_code == 200
+    assert client.delete(f"/textbooks/{book_id}", headers=headers).status_code == 200
