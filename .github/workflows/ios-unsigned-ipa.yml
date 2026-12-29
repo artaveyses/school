@@ -1,3 +1,4 @@
+
 name: Build unsigned iOS device IPA
 
 on:
@@ -8,27 +9,38 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+
       - name: Install mobile dependencies
         working-directory: mobile
         run: npm ci
-      - name: Generate the iOS device project
+
+      - name: Generate iOS project
         working-directory: mobile
         run: npx expo prebuild --platform ios --clean --no-install
-      - name: Install iOS native dependencies
+
+      - name: Install CocoaPods dependencies
         working-directory: mobile/ios
         run: pod install
-      - name: Compile unsigned iPhone app and package IPA
+
+      - name: Build unsigned iOS app
         working-directory: mobile
         shell: bash
         run: |
+          set -e
+
           xcodebuild \
             -workspace ios/Shkolnyishtab.xcworkspace \
             -scheme Shkolnyishtab \
@@ -38,13 +50,21 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build
+
           APP_PATH="$RUNNER_TEMP/derived/Build/Products/Release-iphoneos/Shkolnyishtab.app"
+
           test -d "$APP_PATH"
+
           mkdir -p "$RUNNER_TEMP/package/Payload"
+
           cp -R "$APP_PATH" "$RUNNER_TEMP/package/Payload/"
+
           cd "$RUNNER_TEMP/package"
+
           zip -qr "$GITHUB_WORKSPACE/SchoolHeadquarters-unsigned.ipa" Payload
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
         with:
           name: SchoolHeadquarters-unsigned-ipa
           path: SchoolHeadquarters-unsigned.ipa
