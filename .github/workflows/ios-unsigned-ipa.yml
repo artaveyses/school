@@ -39,7 +39,7 @@ jobs:
         working-directory: mobile
         shell: bash
         run: |
-          set -e
+          set -o pipefail
 
           xcodebuild \
             -workspace ios/Shkolnyishtab.xcworkspace \
@@ -49,18 +49,33 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/derived" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            build
+            build 2>&1 | tee "$RUNNER_TEMP/xcode-build.log"
+
+      - name: Show build errors
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/xcode-build.log" ]; then
+            echo "========== XCODE ERRORS =========="
+            grep -n -i -E -C 8 'error:|failed|not found|no such file|command not found|fatal' "$RUNNER_TEMP/xcode-build.log" | tail -250 || true
+            echo "========== EXPO MODULES JSI =========="
+            grep -n -i -C 30 'ExpoModulesJSI' "$RUNNER_TEMP/xcode-build.log" | tail -150 || true
+          fi
+
+      - name: Package IPA
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -e
 
           APP_PATH="$RUNNER_TEMP/derived/Build/Products/Release-iphoneos/Shkolnyishtab.app"
 
           test -d "$APP_PATH"
 
           mkdir -p "$RUNNER_TEMP/package/Payload"
-
           cp -R "$APP_PATH" "$RUNNER_TEMP/package/Payload/"
 
           cd "$RUNNER_TEMP/package"
-
           zip -qr "$GITHUB_WORKSPACE/SchoolHeadquarters-unsigned.ipa" Payload
 
       - name: Upload IPA artifact
